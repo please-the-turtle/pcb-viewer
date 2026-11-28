@@ -1,6 +1,6 @@
 "use client";
 
-import React, {
+import {
   forwardRef, useCallback, useEffect, useImperativeHandle,
   useMemo, useRef
 } from "react";

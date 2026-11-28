@@ -7,14 +7,22 @@ export class TextRenderer {
     this.font = font;
   }
 
-  draw(ctx: CanvasRenderingContext2D, item: Drawing, color: string): void {
+  draw(
+    ctx: CanvasRenderingContext2D,
+    item: Drawing,
+    color: string,
+    isFlipView: boolean,
+  ): void {
     if (!item.text || !item.pos) return;
+
     ctx.save();
     ctx.translate(...item.pos);
     ctx.rotate(((item.angle ?? 0) * Math.PI) / 180);
 
-    const mirrored = item.attr?.includes("mirrored") ?? false;
-    if (mirrored) ctx.scale(-1, 1);
+    const hasMirroredAttr = item.attr?.includes("mirrored") ?? false;
+    if (isFlipView && !hasMirroredAttr) {
+      ctx.scale(-1, 1);
+    }
 
     if (item.svgpath) {
       ctx.strokeStyle = color;
@@ -26,6 +34,7 @@ export class TextRenderer {
       ctx.restore();
       return;
     }
+
     if (item.polygons) {
       ctx.fillStyle = color;
       ctx.beginPath();
@@ -48,14 +57,12 @@ export class TextRenderer {
     const [jx, jy] = item.justify ?? [-1, -1];
     let x = jx === 0 ? -totalWidth / 2 : jx === 1 ? -totalWidth : 0;
     const y = jy === 0 ? height / 2 : jy === 1 ? height : 0;
-
     ctx.translate(x, y);
     ctx.strokeStyle = color;
     ctx.lineWidth = stroke;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     if (item.attr?.includes("italic")) ctx.transform(1, 0, -0.22, 1, 0, 0);
-
     chars.forEach((char, index) => {
       const glyph = this.font[char];
       if (glyph) {
