@@ -319,10 +319,20 @@ export class PcbRenderer {
     const isFlipView = this.options.layerView === "B";
     const centerX = (this.data.edges_bbox.minx + this.data.edges_bbox.maxx) / 2;
 
+    // Инвертируем координаты клика для Flip View
+    const testX = isFlipView ? centerX * 2 - boardX : boardX;
+    const testY = boardY;
+
+    // Определяем текущий активный слой для фильтрации
+    // Если FB, то проверяем оба слоя, иначе только выбранный
+    const currentLayers: BoardLayer[] =
+      this.options.layerView === "FB"
+        ? ["F", "B"]
+        : [this.options.layerView as BoardLayer];
+
     data.footprints.forEach((fp, id) => {
-      // Инвертируем X координату клика обратно, если был flip
-      const testX = isFlipView ? centerX * 2 - boardX : boardX;
-      const testY = boardY;
+      // Проверяем, виден ли футпринт на текущем слое/слоях
+      if (!currentLayers.includes(fp.layer)) return;
 
       const b = fp.bbox;
       const [rx, ry] = b.relpos;
@@ -346,7 +356,14 @@ export class PcbRenderer {
         return;
       }
 
+      // Проверка попадания в пэды
       for (const pad of fp.pads ?? []) {
+        // Проверяем, что пэд виден на хотя бы одном из текущих слоев
+        const isPadVisible = pad.layers?.some((layer) =>
+          currentLayers.includes(layer),
+        );
+        if (!isPadVisible) continue;
+
         const px = testX - pad.pos[0],
           py = testY - pad.pos[1];
         const a = (-pad.angle * Math.PI) / 180;
