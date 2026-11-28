@@ -1,11 +1,10 @@
-// import { samplePcbData } from "./sample-pcbdata";
 import "./App.css";
 import { useEffect, useState } from "react";
 import FileUploader from "./components/FileUploader";
-import { PcbViewer, type PcbData } from "./pcb-viewer";
+import { PcbViewer, type PcbData, type RendererOptions } from "./pcb-viewer";
 
-const RendererOptions = {
-  layerView: "F",
+const RendererOpts: Partial<RendererOptions> = {
+  layerView: "FB",
   showPads: true,
   showTracks: true,
   showZones: true,
@@ -20,34 +19,48 @@ const RendererOptions = {
 function App() {
   const [file, setFile] = useState<ArrayBuffer>();
   const [pcb, setPcb] = useState<PcbData>();
+  const [loading, setLoading] = useState<boolean>(false);
 
   useEffect(() => {
     if (!file) return;
+    setPcb(undefined);
+    setLoading(true);
+    drawPcb();
+  }, [file]);
+
+  async function drawPcb() {
+    if (!file) return;
+
     const pcb = arrayBufferToObject(file);
     setPcb(pcb);
-  }, [file]);
+    setLoading(false);
+  }
 
   return (
     <main>
-      {!file && <FileUploader onFileLoad={setFile} />}
+      <FileUploader onFileLoad={setFile} />
+      {/* <button type="button" onClick={() => setPcb(undefined)}>
+        Reset
+      </button> */}
+      {loading && <div className="file-loader">Загрузка...</div>}
       {pcb && (
         <div className="flex-col">
-        <PcbViewer
-          pcbdata={pcb}
-          onSelectionChange={(f) => console.log(f)}
-          options={{
-            ...RendererOptions,
-            layerView: "F",
-          }}
-        />
-        <PcbViewer
-          pcbdata={pcb}
-          onSelectionChange={(f) => console.log(f)}
-          options={{
-            ...RendererOptions,
-            layerView: "B",
-          }}
-        />
+          <PcbViewer
+            pcbdata={pcb}
+            onSelectionChange={(f) => console.log(f)}
+            options={{
+              ...RendererOpts,
+              layerView: "F",
+            }}
+          />
+          <PcbViewer
+            pcbdata={pcb}
+            onSelectionChange={(f) => console.log(f)}
+            options={{
+              ...RendererOpts,
+              layerView: "B",
+            }}
+          />
         </div>
       )}
     </main>
