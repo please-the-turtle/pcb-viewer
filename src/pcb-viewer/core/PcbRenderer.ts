@@ -1,5 +1,10 @@
 import type {
-  BoardLayer, PcbColors, PcbData, RendererOptions, Track, Zone
+  BoardLayer,
+  PcbColors,
+  PcbData,
+  RendererOptions,
+  Track,
+  Zone,
 } from "../types";
 import { Viewport } from "./Viewport";
 import { GeometryRenderer } from "../renderers/GeometryRenderer";
@@ -22,7 +27,7 @@ const DEFAULT_COLORS: PcbColors = {
   zoneBack: "rgba(48, 142, 164, .42)",
   selected: "#ffcc55",
   highlighted: "#ff5d73",
-  pin1: "#ffffff"
+  pin1: "#ffffff",
 };
 
 export const DEFAULT_RENDERER_OPTIONS: RendererOptions = {
@@ -39,7 +44,7 @@ export const DEFAULT_RENDERER_OPTIONS: RendererOptions = {
   redrawOnDrag: true,
   colors: {},
   selectedFootprintId: null,
-  highlightedNet: null
+  highlightedNet: null,
 };
 
 export class PcbRenderer {
@@ -51,11 +56,17 @@ export class PcbRenderer {
   private width = 1;
   private height = 1;
 
+  private readonly canvas: HTMLCanvasElement;
+  private data: PcbData;
+
   constructor(
-    private readonly canvas: HTMLCanvasElement,
-    private data: PcbData,
-    options: Partial<RendererOptions> = {}
+    canvas: HTMLCanvasElement,
+    data: PcbData,
+    options: Partial<RendererOptions> = {},
   ) {
+    this.canvas = canvas;
+    this.data = data;
+
     const ctx = canvas.getContext("2d", { alpha: false });
     if (!ctx) throw new Error("CanvasRenderingContext2D is not available");
     this.ctx = ctx;
@@ -99,17 +110,18 @@ export class PcbRenderer {
     const view = this.viewport.current;
     ctx.save();
     ctx.setTransform(
-      (window.devicePixelRatio || 1) * view.scale, 0, 0,
+      (window.devicePixelRatio || 1) * view.scale,
+      0,
+      0,
       (window.devicePixelRatio || 1) * view.scale,
       (window.devicePixelRatio || 1) * view.x,
-      (window.devicePixelRatio || 1) * view.y
+      (window.devicePixelRatio || 1) * view.y,
     );
 
     this.drawEdges();
 
-    const layers: BoardLayer[] = this.options.layerView === "FB"
-      ? ["B", "F"]
-      : [this.options.layerView];
+    const layers: BoardLayer[] =
+      this.options.layerView === "FB" ? ["B", "F"] : [this.options.layerView];
 
     for (const layer of layers) this.drawLayer(layer);
     ctx.restore();
@@ -117,8 +129,15 @@ export class PcbRenderer {
 
   private drawEdges(): void {
     for (const drawing of this.data.edges ?? []) {
-      if (drawing.text !== undefined) this.textRenderer.draw(this.ctx, drawing, this.colors.edge);
-      else GeometryRenderer.draw(this.ctx, drawing, this.colors.edge, this.viewport.current.scale);
+      if (drawing.text !== undefined)
+        this.textRenderer.draw(this.ctx, drawing, this.colors.edge);
+      else
+        GeometryRenderer.draw(
+          this.ctx,
+          drawing,
+          this.colors.edge,
+          this.viewport.current.scale,
+        );
     }
   }
 
@@ -127,60 +146,97 @@ export class PcbRenderer {
     const isFront = layer === "F";
 
     if (this.options.showZones) {
-      for (const zone of this.data.zones?.[layer] ?? []) this.drawZone(zone, layer);
+      for (const zone of this.data.zones?.[layer] ?? [])
+        this.drawZone(zone, layer);
     }
 
     if (this.options.showTracks) {
-      for (const track of this.data.tracks?.[layer] ?? []) this.drawTrack(track, layer);
+      for (const track of this.data.tracks?.[layer] ?? [])
+        this.drawTrack(track, layer);
     }
 
-    const footprints = new FootprintRenderer(ctx, this.colors, this.textRenderer);
+    const footprints = new FootprintRenderer(
+      ctx,
+      this.colors,
+      this.textRenderer,
+    );
     this.data.footprints.forEach((footprint, id) => {
-      footprints.draw(footprint, id, layer, this.viewport.current.scale, this.options);
+      footprints.draw(
+        footprint,
+        id,
+        layer,
+        this.viewport.current.scale,
+        this.options,
+      );
     });
 
     const drawings = this.data.drawings;
     if (this.options.showFabrication) {
-      for (const item of drawings?.fabrication?.[layer] ?? []) this.drawDrawing(item, this.colors.fabrication);
+      for (const item of drawings?.fabrication?.[layer] ?? [])
+        this.drawDrawing(item, this.colors.fabrication);
     }
     if (this.options.showSilkscreen) {
       for (const item of drawings?.silkscreen?.[layer] ?? []) {
         if (!this.options.showReferences && item.ref) continue;
         if (!this.options.showValues && item.val) continue;
-        this.drawDrawing(item, isFront ? this.colors.silkFront : this.colors.silkBack);
+        this.drawDrawing(
+          item,
+          isFront ? this.colors.silkFront : this.colors.silkBack,
+        );
       }
     }
   }
 
   private drawDrawing(item: import("../types").Drawing, color: string): void {
     if (item.text !== undefined) this.textRenderer.draw(this.ctx, item, color);
-    else GeometryRenderer.draw(this.ctx, item, color, this.viewport.current.scale);
+    else
+      GeometryRenderer.draw(this.ctx, item, color, this.viewport.current.scale);
   }
 
   private drawZone(zone: Zone, layer: BoardLayer): void {
-    const color = zone.net && zone.net === this.options.highlightedNet
-      ? this.colors.highlighted
-      : layer === "F" ? this.colors.zoneFront : this.colors.zoneBack;
+    const color =
+      zone.net && zone.net === this.options.highlightedNet
+        ? this.colors.highlighted
+        : layer === "F"
+          ? this.colors.zoneFront
+          : this.colors.zoneBack;
     this.ctx.save();
     this.ctx.fillStyle = color;
-    if (zone.svgpath) this.ctx.fill(new Path2D(zone.svgpath), zone.fillrule ?? "nonzero");
-    else if (zone.polygons) GeometryRenderer.drawPolygons(this.ctx, zone.polygons, true, zone.fillrule ?? "evenodd");
+    if (zone.svgpath)
+      this.ctx.fill(new Path2D(zone.svgpath), zone.fillrule ?? "nonzero");
+    else if (zone.polygons)
+      GeometryRenderer.drawPolygons(
+        this.ctx,
+        zone.polygons,
+        true,
+        zone.fillrule ?? "evenodd",
+      );
     this.ctx.restore();
   }
 
   private drawTrack(track: Track, layer: BoardLayer): void {
     const ctx = this.ctx;
-    const highlighted = Boolean(this.options.highlightedNet && track.net === this.options.highlightedNet);
+    const highlighted = Boolean(
+      this.options.highlightedNet && track.net === this.options.highlightedNet,
+    );
     ctx.save();
-    ctx.strokeStyle = highlighted ? this.colors.highlighted : layer === "F" ? this.colors.trackFront : this.colors.trackBack;
+    ctx.strokeStyle = highlighted
+      ? this.colors.highlighted
+      : layer === "F"
+        ? this.colors.trackFront
+        : this.colors.trackBack;
     ctx.fillStyle = ctx.strokeStyle;
     ctx.lineWidth = track.width;
     ctx.lineCap = "round";
     ctx.beginPath();
     if (track.center && track.radius !== undefined) {
-      ctx.arc(track.center[0], track.center[1], track.radius,
-        (track.startangle ?? 0) * Math.PI / 180,
-        (track.endangle ?? 360) * Math.PI / 180);
+      ctx.arc(
+        track.center[0],
+        track.center[1],
+        track.radius,
+        ((track.startangle ?? 0) * Math.PI) / 180,
+        ((track.endangle ?? 360) * Math.PI) / 180,
+      );
     } else {
       ctx.moveTo(...track.start);
       ctx.lineTo(...track.end);
@@ -188,7 +244,13 @@ export class PcbRenderer {
     ctx.stroke();
     if (track.drillsize) {
       ctx.beginPath();
-      ctx.arc(track.start[0], track.start[1], track.drillsize / 2, 0, Math.PI * 2);
+      ctx.arc(
+        track.start[0],
+        track.start[1],
+        track.drillsize / 2,
+        0,
+        Math.PI * 2,
+      );
       ctx.fill();
     }
     ctx.restore();
@@ -201,24 +263,32 @@ export class PcbRenderer {
       const b = fp.bbox;
       const [rx, ry] = b.relpos;
       const [w, h] = b.size;
-      const angle = b.angle * Math.PI / 180;
+      const angle = (b.angle * Math.PI) / 180;
       const dx = boardX - b.pos[0];
       const dy = boardY - b.pos[1];
       const localX = dx * Math.cos(angle) + dy * Math.sin(angle);
       const localY = -dx * Math.sin(angle) + dy * Math.cos(angle);
-      const left = rx, top = ry;
-      if (localX >= left - tolerance && localX <= left + w + tolerance &&
-          localY >= top - tolerance && localY <= top + h + tolerance) {
+      const left = rx,
+        top = ry;
+      if (
+        localX >= left - tolerance &&
+        localX <= left + w + tolerance &&
+        localY >= top - tolerance &&
+        localY <= top + h + tolerance
+      ) {
         hits.push(id);
         return;
       }
       for (const pad of fp.pads ?? []) {
-        const px = boardX - pad.pos[0], py = boardY - pad.pos[1];
-        const a = -pad.angle * Math.PI / 180;
+        const px = boardX - pad.pos[0],
+          py = boardY - pad.pos[1];
+        const a = (-pad.angle * Math.PI) / 180;
         const lx = px * Math.cos(a) - py * Math.sin(a);
         const ly = px * Math.sin(a) + py * Math.cos(a);
-        if (Math.abs(lx) <= pad.size[0] / 2 + tolerance &&
-            Math.abs(ly) <= pad.size[1] / 2 + tolerance) {
+        if (
+          Math.abs(lx) <= pad.size[0] / 2 + tolerance &&
+          Math.abs(ly) <= pad.size[1] / 2 + tolerance
+        ) {
           hits.push(id);
           break;
         }

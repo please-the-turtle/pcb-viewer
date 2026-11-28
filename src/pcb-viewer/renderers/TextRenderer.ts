@@ -1,13 +1,17 @@
 import type { Drawing, FontCharacter, Point } from "../types";
 
 export class TextRenderer {
-  constructor(private readonly font: Record<string, FontCharacter> = {}) {}
+  private readonly font: Record<string, FontCharacter>;
+
+  constructor(font: Record<string, FontCharacter> = {}) {
+    this.font = font;
+  }
 
   draw(ctx: CanvasRenderingContext2D, item: Drawing, color: string): void {
     if (!item.text || !item.pos) return;
     ctx.save();
     ctx.translate(...item.pos);
-    ctx.rotate((item.angle ?? 0) * Math.PI / 180);
+    ctx.rotate(((item.angle ?? 0) * Math.PI) / 180);
 
     const mirrored = item.attr?.includes("mirrored") ?? false;
     if (mirrored) ctx.scale(-1, 1);
@@ -39,7 +43,7 @@ export class TextRenderer {
     const height = item.height ?? 1;
     const stroke = item.thickness ?? height * 0.12;
     const chars = Array.from(item.text);
-    const widths = chars.map(ch => this.font[ch]?.w ?? height * 0.65);
+    const widths = chars.map((ch) => this.font[ch]?.w ?? height * 0.65);
     const totalWidth = widths.reduce((a, b) => a + b, 0) * height;
     const [jx, jy] = item.justify ?? [-1, -1];
     let x = jx === 0 ? -totalWidth / 2 : jx === 1 ? -totalWidth : 0;
@@ -66,7 +70,11 @@ export class TextRenderer {
     ctx.restore();
   }
 
-  private drawPolyline(ctx: CanvasRenderingContext2D, points: Point[], height: number): void {
+  private drawPolyline(
+    ctx: CanvasRenderingContext2D,
+    points: Point[],
+    height: number,
+  ): void {
     if (points.length < 2) return;
     ctx.beginPath();
     ctx.moveTo(points[0][0] * height, points[0][1] * height);
