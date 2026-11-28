@@ -1,75 +1,29 @@
-# React + TypeScript + Vite
+# React компонент для просмотра схем печатных плат
+Построен на основе проекта https://github.com/openscopeproject/interactivehtmlbom
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Пример использования можно найти в App.tsx:
 
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```tsx
+<div className="flex-col">
+  <PcbViewer
+    pcbdata={pcb}
+    onSelectionChange={(f) => console.log(f)}
+    options={{
+      ...RendererOpts,
+      layerView: "F",
+    }}
+  />
+  <PcbViewer
+    pcbdata={pcb}
+    onSelectionChange={(f) => console.log(f)}
+    options={{
+      ...RendererOpts,
+      layerView: "B",
+    }}
+  />
+</div>
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Читает файлы .json в каталогах samples/*. Такие файлы хранят объект `pcbdata` из файла `ibom.html`. 
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
+<img width="1501" height="984" alt="{D68E4D64-2E5B-4CE1-B2F6-9C9B18F1B51D}" src="https://github.com/user-attachments/assets/edf3bbed-a2d5-43c3-b932-e06832506e8b" />
